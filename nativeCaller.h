@@ -1,0 +1,56 @@
+/*
+	THIS FILE IS A PART OF RDR 2 SCRIPT HOOK SDK
+				http://dev-c.com
+			(C) Alexander Blade 2019
+*/
+
+#pragma once
+
+#include "main.h"
+#include <type_traits>
+
+template <typename T>
+static inline void nativePush(T val)
+{
+	UINT64 val64 = 0;
+	if (sizeof(T) > sizeof(UINT64))
+	{
+		throw "error, value size > 64 bit";
+	}
+	*reinterpret_cast<T *>(&val64) = val; // &val + sizeof(dw) - sizeof(val)
+	nativePush64(val64);
+}
+
+static inline void pushArgs()
+{
+}
+
+template <typename T>
+static inline void pushArgs(T arg)
+{
+	nativePush(arg);
+}
+
+template <typename T, typename... Ts>
+static inline void pushArgs(T arg, Ts... args)
+{
+	nativePush(arg);
+	pushArgs(args...);
+}
+
+template <typename R, typename... Ts>
+static inline R invoke(UINT64 hash, Ts... args)
+{
+	nativeInit(hash);
+	pushArgs(args...);
+
+	if constexpr (std::is_same_v<R, void>)
+	{
+		nativeCall();
+		return;
+	}
+	else
+	{
+		return *reinterpret_cast<R*>(nativeCall());
+	}
+}
